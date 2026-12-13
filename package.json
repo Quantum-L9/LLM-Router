@@ -11,6 +11,7 @@
     "dev": "tsc --watch",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:fast": "vitest run tests/budget-reservations.test.ts tests/capability-integrity.test.ts tests/circuit-breaker-remediation.test.ts tests/control-plane/boundary.test.ts tests/control-plane/builders.test.ts tests/control-plane/canonical-json.test.ts tests/control-plane/contracts.test.ts tests/control-plane/provider-adapter.test.ts tests/external-budget-store.test.ts tests/haiku-model-id.test.ts tests/image-url-remediation.test.ts tests/model-id-canonical.test.ts tests/openrouter-base-url.test.ts tests/provider-contracts.test.ts tests/provider-errors.test.ts tests/router-execution.test.ts tests/routing-matrix.test.ts tests/routing-remediation.test.ts tests/schemas-remediation.test.ts tests/search-policy-dispatch.test.ts tests/search-policy.test.ts tests/zod4-migration.test.ts",
     "lint": "eslint src/",
     "verify:types": "tsc --noEmit",
     "verify:package": "node scripts/verify-package.mjs",
