@@ -64,7 +64,7 @@ jobs:
 
       - id: gov
         name: Resolve governance (Core)
-        uses: Quantum-L9/l9-ci-core/.github/actions/resolve-governance@2a7354ed590008cd59d254df08f10d6207933366
+        uses: Quantum-L9/l9-ci-core/.github/actions/resolve-governance@e065ed588d266687cdd5951cadd8cdd6b836df0c
         with:
           profile: ${{ env.L9_PROFILE }}
           provider: semgrep
@@ -100,11 +100,11 @@ jobs:
       - id: sdk
         name: Provision immutable SDK
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/provision-sdk@7148fc73dcbf41367f5c5401432dc997b1f4f869
+        uses: Quantum-L9/l9-ci-core/.github/actions/provision-sdk@e065ed588d266687cdd5951cadd8cdd6b836df0c
 
       - name: Normalize provider report
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@4c842cb838b6c49cf44681ecc683a432538fd348
+        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@e065ed588d266687cdd5951cadd8cdd6b836df0c
         with:
           executable: ${{ steps.sdk.outputs.executable }}
           operation: semgrep-normalize
@@ -119,14 +119,14 @@ jobs:
 
       - name: Validate canonical bundle
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/validate-bundle@2a7354ed590008cd59d254df08f10d6207933366
+        uses: Quantum-L9/l9-ci-core/.github/actions/validate-bundle@e065ed588d266687cdd5951cadd8cdd6b836df0c
         with:
           executable: ${{ steps.sdk.outputs.executable }}
           bundle: .l9/runtime/${{ env.L9_MATRIX_ID }}/finding-bundle.json
 
       - name: Project agent-review payload
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@4c842cb838b6c49cf44681ecc683a432538fd348
+        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@e065ed588d266687cdd5951cadd8cdd6b836df0c
         with:
           executable: ${{ steps.sdk.outputs.executable }}
           operation: bundle-project-agent-payload
@@ -137,7 +137,7 @@ jobs:
       - id: route
         name: Route artifacts
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/route-artifacts@7148fc73dcbf41367f5c5401432dc997b1f4f869
+        uses: Quantum-L9/l9-ci-core/.github/actions/route-artifacts@e065ed588d266687cdd5951cadd8cdd6b836df0c
         with:
           provider: semgrep
           matrix-id: ${{ env.L9_MATRIX_ID }}
@@ -148,7 +148,7 @@ jobs:
 
       - name: Build artifact manifest
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/build-artifact-manifest@ef138020013f077bcd14bc2e65a28f32a734400f
+        uses: Quantum-L9/l9-ci-core/.github/actions/build-artifact-manifest@e065ed588d266687cdd5951cadd8cdd6b836df0c
         with:
           provider: semgrep
           matrix-id: ${{ env.L9_MATRIX_ID }}
@@ -174,7 +174,7 @@ jobs:
     name: Publish analysis (Core)
     needs: analyze
     if: needs.analyze.outputs.enabled == 'true'
-    uses: Quantum-L9/l9-ci-core/.github/workflows/publish-analysis.yml@7148fc73dcbf41367f5c5401432dc997b1f4f869
+    uses: Quantum-L9/l9-ci-core/.github/workflows/publish-analysis.yml@e065ed588d266687cdd5951cadd8cdd6b836df0c
     permissions:
       actions: read
       checks: write
