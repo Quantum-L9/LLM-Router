@@ -1,13 +1,36 @@
-# Quantum-L9 org starter — OpenSSF Scorecard analysis. Calls l9-ci-core kernel; do not add logic here.
+# OpenSSF Scorecard analysis.
+#
+# The steps of l9-ci-core's scorecard.yml, which Core retired on 2026-10-22
+# (06a7058) without a central successor, so they live here. As there: the
+# report is an artifact, publish_results stays off (it needs id-token: write),
+# and nothing runs on a pull request, where scorecard-action does not work.
 name: "L9 OpenSSF Scorecard"
 on:
   schedule:
     - cron: '0 6 * * 1'
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  l9_scorecard:
-    uses: Quantum-L9/l9-ci-core/.github/workflows/scorecard.yml@v2
+  scorecard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - name: Run OpenSSF Scorecard
+        uses: ossf/scorecard-action@2d1146689b8cda280b9bc96326124645441f03bc # v2.4.4
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: false
+      - name: Upload Scorecard results artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: scorecard-results
+          path: scorecard.sarif
+          retention-days: 30
