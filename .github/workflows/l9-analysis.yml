@@ -11,8 +11,6 @@
 #                   uploaded artifact (no report-in-tree needed) and publishes the
 #                   GitHub check per the resolved governance mode.
 #
-# Prerequisite: .github/governance/*.yaml (the CI instantiation pack the
-# resolver reads) — copied alongside this file from l9-ci-core's governance pack.
 
 name: L9 Analysis
 
@@ -64,14 +62,13 @@ jobs:
 
       - id: gov
         name: Resolve governance (Core)
-        uses: Quantum-L9/l9-ci-core/.github/actions/resolve-governance@2a7354ed590008cd59d254df08f10d6207933366
+        uses: Quantum-L9/l9-ci-core/.github/actions/resolve-governance@461d37d94ea8db716710f10f9dfae5fc1f90d33c
         with:
           profile: ${{ env.L9_PROFILE }}
           provider: semgrep
           event-name: ${{ github.event_name }}
           repository: ${{ github.repository }}
           ref: ${{ github.ref }}
-          governance-root: .github/governance
 
       - id: names
         name: Resolve artifact name
@@ -81,11 +78,15 @@ jobs:
           set -euo pipefail
           echo "artifact-name=l9-semgrep-${MATRIX_ID}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
-      - name: Run semgrep (produce raw report)
+      - id: semgrep
+        name: Run semgrep (produce raw report)
         if: steps.gov.outputs.enabled == 'true'
         run: |
           set -euo pipefail
           python -m pip install 'pip==26.1.2' 'semgrep==1.170.1'
+          # invoke-sdk requires the version that produced the report.
+          version="$(python -c 'import importlib.metadata as m; print(m.version("semgrep"))')"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
           mkdir -p "artifacts/raw/semgrep/${L9_MATRIX_ID}"
           # Node.js repo ruleset — JS/TS only (no p/python; this repo is TypeScript).
           semgrep scan \
@@ -100,11 +101,11 @@ jobs:
       - id: sdk
         name: Provision immutable SDK
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/provision-sdk@7148fc73dcbf41367f5c5401432dc997b1f4f869
+        uses: Quantum-L9/l9-ci-core/.github/actions/provision-sdk@461d37d94ea8db716710f10f9dfae5fc1f90d33c
 
       - name: Normalize provider report
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@4c842cb838b6c49cf44681ecc683a432538fd348
+        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@461d37d94ea8db716710f10f9dfae5fc1f90d33c
         with:
           executable: ${{ steps.sdk.outputs.executable }}
           operation: semgrep-normalize
@@ -112,6 +113,7 @@ jobs:
           output: .l9/runtime/${{ env.L9_MATRIX_ID }}/finding-bundle.json
           root: .
           snapshot-id: ${{ github.sha }}
+          provider-version: ${{ steps.semgrep.outputs.version }}
           revision: ${{ github.sha }}
           strict: ${{ steps.gov.outputs.strict }}
           required: ${{ steps.gov.outputs.required-provider }}
@@ -119,14 +121,34 @@ jobs:
 
       - name: Validate canonical bundle
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/validate-bundle@2a7354ed590008cd59d254df08f10d6207933366
+        uses: Quantum-L9/l9-ci-core/.github/actions/validate-bundle@461d37d94ea8db716710f10f9dfae5fc1f90d33c
         with:
           executable: ${{ steps.sdk.outputs.executable }}
           bundle: .l9/runtime/${{ env.L9_MATRIX_ID }}/finding-bundle.json
 
+      # The SDK decides the gate and the artifact index requires its result.
+      # Exits 0, 1 and 6 are verdicts (pass, fail, incomplete), as in Core's
+      # analyze-semgrep.yml; the verdict is enforced after the upload.
+      - id: gate
+        name: Evaluate gate
+        if: steps.gov.outputs.enabled == 'true'
+        env:
+          EXECUTABLE: ${{ steps.sdk.outputs.executable }}
+          STRICT: ${{ steps.gov.outputs.strict }}
+        run: |
+          set -euo pipefail
+          work=".l9/runtime/${L9_MATRIX_ID}"
+          strict=--no-strict-unresolved
+          if [ "${STRICT}" = "true" ]; then strict=--strict-unresolved; fi
+          code=0
+          "${EXECUTABLE}" gate evaluate --bundle "${work}/finding-bundle.json" \
+            --output "${work}/gate-result.json" "${strict}" || code=$?
+          case "${code}" in 0|1|6) ;; *) exit "${code}" ;; esac
+          echo "exit-code=${code}" >> "$GITHUB_OUTPUT"
+
       - name: Project agent-review payload
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@4c842cb838b6c49cf44681ecc683a432538fd348
+        uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@461d37d94ea8db716710f10f9dfae5fc1f90d33c
         with:
           executable: ${{ steps.sdk.outputs.executable }}
           operation: bundle-project-agent-payload
@@ -137,7 +159,7 @@ jobs:
       - id: route
         name: Route artifacts
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/route-artifacts@7148fc73dcbf41367f5c5401432dc997b1f4f869
+        uses: Quantum-L9/l9-ci-core/.github/actions/route-artifacts@461d37d94ea8db716710f10f9dfae5fc1f90d33c
         with:
           provider: semgrep
           matrix-id: ${{ env.L9_MATRIX_ID }}
@@ -146,17 +168,25 @@ jobs:
           agent-payload: .l9/runtime/${{ env.L9_MATRIX_ID }}/agent-review-payload.json
           destination-root: artifacts
 
+      - name: Stage gate result
+        if: steps.gov.outputs.enabled == 'true'
+        run: cp ".l9/runtime/${L9_MATRIX_ID}/gate-result.json" "artifacts/l9/${L9_MATRIX_ID}/gate-result.json"
+
       - name: Build artifact manifest
         if: steps.gov.outputs.enabled == 'true'
-        uses: Quantum-L9/l9-ci-core/.github/actions/build-artifact-manifest@ef138020013f077bcd14bc2e65a28f32a734400f
+        uses: Quantum-L9/l9-ci-core/.github/actions/build-artifact-manifest@461d37d94ea8db716710f10f9dfae5fc1f90d33c
         with:
           provider: semgrep
           matrix-id: ${{ env.L9_MATRIX_ID }}
+          artifact-name: ${{ steps.names.outputs.artifact-name }}
+          repository: ${{ github.repository }}
+          repository-revision: ${{ github.sha }}
           sdk-revision: ${{ steps.sdk.outputs.sdk-revision }}
           bundle: ${{ steps.route.outputs.bundle }}
           agent-payload: ${{ steps.route.outputs.agent-payload }}
           raw-directory: ${{ steps.route.outputs.raw-directory }}
-          output: artifacts/metadata/${{ env.L9_MATRIX_ID }}/artifact-manifest.json
+          routing-record: ${{ steps.route.outputs.routing-record }}
+          output: artifacts/metadata/${{ env.L9_MATRIX_ID }}/artifact-index.json
 
       - name: Upload analysis artifact set
         if: steps.gov.outputs.enabled == 'true'
@@ -170,11 +200,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Enforce gate verdict (blocking mode)
+        if: steps.gov.outputs.enabled == 'true'
+        env:
+          CODE: ${{ steps.gate.outputs.exit-code }}
+          MODE: ${{ steps.gov.outputs.mode }}
+        run: |
+          echo "SDK gate exit ${CODE}; mode ${MODE}"
+          if [ "${MODE}" = "blocking" ]; then exit "${CODE}"; fi
+
   publish:
     name: Publish analysis (Core)
     needs: analyze
     if: needs.analyze.outputs.enabled == 'true'
-    uses: Quantum-L9/l9-ci-core/.github/workflows/publish-analysis.yml@7148fc73dcbf41367f5c5401432dc997b1f4f869
+    uses: Quantum-L9/l9-ci-core/.github/workflows/publish-analysis.yml@461d37d94ea8db716710f10f9dfae5fc1f90d33c
     permissions:
       actions: read
       checks: write
