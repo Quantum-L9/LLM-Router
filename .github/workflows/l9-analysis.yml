@@ -16,6 +16,10 @@ name: L9 Analysis
 
 on:
   pull_request:
+  # The nightly scan of main that l9-ci-core's retired nightly.yml ran:
+  # Core's `nightly` profile, advisory.
+  schedule:
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -30,8 +34,8 @@ env:
   L9_CORE_REF: "f88116503430aa18992b70d8d31063e34ff97ef1"
   # Match the event: pr_fast for pull_request, merge for push, nightly/release/
   # supply_chain as appropriate. Must be allowed_events in execution-profiles.yaml.
-  L9_PROFILE: "pr_fast"
-  L9_MATRIX_ID: "pr-semgrep"
+  L9_PROFILE: ${{ github.event_name == 'pull_request' && 'pr_fast' || 'nightly' }}
+  L9_MATRIX_ID: ${{ github.event_name == 'pull_request' && 'pr-semgrep' || 'nightly-semgrep' }}
 
 jobs:
   analyze:
@@ -66,7 +70,7 @@ jobs:
         with:
           profile: ${{ env.L9_PROFILE }}
           provider: semgrep
-          event-name: ${{ github.event_name }}
+          event-name: ${{ github.event_name == 'pull_request' && 'pull_request' || 'nightly' }}
           repository: ${{ github.repository }}
           ref: ${{ github.ref }}
 
@@ -220,10 +224,10 @@ jobs:
       contents: read
     with:
       artifact-name: ${{ needs.analyze.outputs.artifact-name }}
-      profile: pr_fast
+      profile: ${{ github.event_name == 'pull_request' && 'pr_fast' || 'nightly' }}
       mode: ${{ needs.analyze.outputs.mode }}
       provider: semgrep
-      matrix-id: pr-semgrep
+      matrix-id: ${{ github.event_name == 'pull_request' && 'pr-semgrep' || 'nightly-semgrep' }}
       governance-digest: ${{ needs.analyze.outputs.governance-digest }}
       repository-revision: ${{ github.sha }}
       workflow-result: ${{ needs.analyze.result }}
