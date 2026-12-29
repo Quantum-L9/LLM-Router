@@ -1,5 +1,10 @@
-# Quantum-L9 org starter — org nightly (ci_deep analyze-semgrep + full-tree tests).
-# Thin trigger only. Calls the l9-ci-core nightly kernel; do not add scan logic here.
+# The whole test suite, nightly.
+#
+# l9-ci-core retired its nightly.yml on 2026-10-22 (06a7058). Core's successor
+# for the tests is nightly-full-suite.yml, which runs only the repositories in
+# Core's .l9/promotion-canary.json. LLM-Router is not in it, so the suite runs
+# here; remove this workflow once Core runs it. The nightly Semgrep scan is in
+# l9-analysis.yml.
 name: "L9 Nightly"
 on:
   schedule:
@@ -10,14 +15,14 @@ permissions:
   contents: read
 
 jobs:
-  l9_nightly:
-    uses: Quantum-L9/l9-ci-core/.github/workflows/nightly.yml@0d3d8d3cf2828e1a8c01c237597feb3979c2ba52
-    permissions:
-      actions: read
-      checks: write
-      contents: read
-    secrets: inherit
-    with:
-      python-version: "3.12"
-      run-extended-tests: true
-      language: python
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - run: make setup
+      - run: make test
+      - name: Dependency freshness report
+        run: npm outdated || true
