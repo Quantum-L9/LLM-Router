@@ -126,6 +126,26 @@ jobs:
           executable: ${{ steps.sdk.outputs.executable }}
           bundle: .l9/runtime/${{ env.L9_MATRIX_ID }}/finding-bundle.json
 
+      # The SDK decides the gate and the artifact index requires its result.
+      # Exits 0, 1 and 6 are verdicts (pass, fail, incomplete), as in Core's
+      # analyze-semgrep.yml; the verdict is enforced after the upload.
+      - id: gate
+        name: Evaluate gate
+        if: steps.gov.outputs.enabled == 'true'
+        env:
+          EXECUTABLE: ${{ steps.sdk.outputs.executable }}
+          STRICT: ${{ steps.gov.outputs.strict }}
+        run: |
+          set -euo pipefail
+          work=".l9/runtime/${L9_MATRIX_ID}"
+          strict=--no-strict-unresolved
+          if [ "${STRICT}" = "true" ]; then strict=--strict-unresolved; fi
+          code=0
+          "${EXECUTABLE}" gate evaluate --bundle "${work}/finding-bundle.json" \
+            --output "${work}/gate-result.json" "${strict}" || code=$?
+          case "${code}" in 0|1|6) ;; *) exit "${code}" ;; esac
+          echo "exit-code=${code}" >> "$GITHUB_OUTPUT"
+
       - name: Project agent-review payload
         if: steps.gov.outputs.enabled == 'true'
         uses: Quantum-L9/l9-ci-core/.github/actions/invoke-sdk@461d37d94ea8db716710f10f9dfae5fc1f90d33c
@@ -147,6 +167,10 @@ jobs:
           bundle: .l9/runtime/${{ env.L9_MATRIX_ID }}/finding-bundle.json
           agent-payload: .l9/runtime/${{ env.L9_MATRIX_ID }}/agent-review-payload.json
           destination-root: artifacts
+
+      - name: Stage gate result
+        if: steps.gov.outputs.enabled == 'true'
+        run: cp ".l9/runtime/${L9_MATRIX_ID}/gate-result.json" "artifacts/l9/${L9_MATRIX_ID}/gate-result.json"
 
       - name: Build artifact manifest
         if: steps.gov.outputs.enabled == 'true'
@@ -175,6 +199,15 @@ jobs:
             artifacts/metadata/${{ env.L9_MATRIX_ID }}/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Enforce gate verdict (blocking mode)
+        if: steps.gov.outputs.enabled == 'true'
+        env:
+          CODE: ${{ steps.gate.outputs.exit-code }}
+          MODE: ${{ steps.gov.outputs.mode }}
+        run: |
+          echo "SDK gate exit ${CODE}; mode ${MODE}"
+          if [ "${MODE}" = "blocking" ]; then exit "${CODE}"; fi
 
   publish:
     name: Publish analysis (Core)
