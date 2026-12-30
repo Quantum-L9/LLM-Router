@@ -1,4 +1,4 @@
-import { TaskComplexity, TaskType, type VisionConfig } from "../types.js";
+import { GeneralModel, TaskComplexity, TaskType, type VisionConfig } from "../types.js";
 export interface ViewportConfig {
     name: string;
     width: number;
@@ -25,6 +25,8 @@ export declare const VISUAL_QA_PROMPTS: Readonly<{
     competitor_comparison: "Compare our screenshot with the competitor for professionalism, CTA clarity, trust, readability, responsiveness, and first impression. Return JSON.";
     conversion_audit: "Audit the screenshot for value proposition, above-fold CTA, trust, form friction, social proof, urgency, navigation, and distraction. Return JSON.";
 }>;
+/** Ordered fallbacks per vision model. No chain contains its own primary. */
+export declare function getVisionFallbackChain(model: GeneralModel): GeneralModel[];
 export declare function resolveVisionConfig(taskType: TaskType.VISUAL_QA | TaskType.SCREENSHOT_ANALYSIS | TaskType.LAYOUT_VALIDATION, complexity: TaskComplexity, imageCount?: number): VisionConfig;
 export declare function buildLayoutValidationTask(screenshotUrl: string, viewport: ViewportConfig, complexity?: TaskComplexity): VisualQATask;
 export declare function buildCompetitorComparisonTask(ours: string, competitor: string, viewport: ViewportConfig): VisualQATask;

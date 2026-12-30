@@ -1,5 +1,10 @@
 import { calculateOpenRouterCost } from "../pricing.js";
-import { classifyProviderError, ProviderRequestError, throwIfAborted } from "../provider-errors.js";
+import {
+  classifyProviderError,
+  isModelMissing,
+  ProviderRequestError,
+  throwIfAborted,
+} from "../provider-errors.js";
 import {
   type GeneralModel,
   type GeneralModelConfig,
@@ -130,6 +135,7 @@ export interface OpenRouterClientLike {
     userPrompt: string,
     imageUrls: string[],
     signal?: AbortSignal,
+    fallbacks?: GeneralModel[],
   ): Promise<LLMResponse>;
   completeWithFallback(
     config: GeneralModelConfig,
@@ -285,9 +291,22 @@ export class OpenRouterClient implements OpenRouterClientLike {
     userPrompt: string,
     imageUrls: string[],
     signal?: AbortSignal,
+    fallbacks: GeneralModel[] = [],
   ): Promise<LLMResponse> {
     throwIfAborted(signal, Provider.OPENROUTER);
     for (const url of imageUrls) validateImageUrl(url);
+    return this.firstAnswer([config.model, ...fallbacks], signal, (model) =>
+      this.seeOnce({ ...config, model }, systemPrompt, userPrompt, imageUrls, signal),
+    );
+  }
+
+  private async seeOnce(
+    config: VisionConfig,
+    systemPrompt: string,
+    userPrompt: string,
+    imageUrls: string[],
+    signal?: AbortSignal,
+  ): Promise<LLMResponse> {
     const started = Date.now();
     const content: ChatContentPart[] = [
       { type: "text", text: userPrompt },
@@ -322,16 +341,34 @@ export class OpenRouterClient implements OpenRouterClientLike {
     userPrompt: string,
     signal?: AbortSignal,
   ): Promise<LLMResponse> {
-    const attempts = [...new Set([config.model, ...fallbacks])];
+    return this.firstAnswer([config.model, ...fallbacks], signal, (model) =>
+      this.complete({ ...config, model }, systemPrompt, userPrompt, signal),
+    );
+  }
+
+  /** Tries each model in order. A retryable failure or a missing model moves on; all else stops. */
+  private async firstAnswer(
+    models: GeneralModel[],
+    signal: AbortSignal | undefined,
+    ask: (model: GeneralModel) => Promise<LLMResponse>,
+  ): Promise<LLMResponse> {
+    const attempts = [...new Set(models)];
     const errors: ProviderRequestError[] = [];
     for (const model of attempts) {
       throwIfAborted(signal, Provider.OPENROUTER);
       try {
-        return await this.complete({ ...config, model }, systemPrompt, userPrompt, signal);
+        return await ask(model);
       } catch (error) {
         const classified = classifyProviderError(error, Provider.OPENROUTER);
         errors.push(classified);
-        if (!classified.retryable || classified.kind === "cancelled") throw classified;
+        const missing = isModelMissing(classified);
+        if (missing)
+          console.error(
+            `[llm-router] OpenRouter does not offer ${model} (HTTP ${classified.status}): replace it in GeneralModel`,
+          );
+        if ((!classified.retryable && !missing) || classified.kind === "cancelled")
+          throw classified;
+        if (attempts.length === 1) throw classified;
       }
     }
     throw new ProviderRequestError("All OpenRouter fallback attempts failed", {

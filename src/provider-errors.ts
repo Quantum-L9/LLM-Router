@@ -150,6 +150,13 @@ export function classifyProviderError(error: unknown, provider: Provider): Provi
   });
 }
 
+/** Whether the provider said the requested model does not exist. No other 4xx counts. */
+export function isModelMissing(error: ProviderRequestError): boolean {
+  return (
+    error.status === 404 || (error.status === 400 && /not a valid model id/i.test(error.message))
+  );
+}
+
 export function isCircuitFailure(error: unknown, provider: Provider): boolean {
   const classified = classifyProviderError(error, provider);
   return (

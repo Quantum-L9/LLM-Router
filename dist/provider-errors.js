@@ -139,6 +139,10 @@ export function classifyProviderError(error, provider) {
         cause: error,
     });
 }
+/** Whether the provider said the requested model does not exist. No other 4xx counts. */
+export function isModelMissing(error) {
+    return (error.status === 404 || (error.status === 400 && /not a valid model id/i.test(error.message)));
+}
 export function isCircuitFailure(error, provider) {
     const classified = classifyProviderError(error, provider);
     return (classified.retryable && ["network", "timeout", "rate_limit", "server"].includes(classified.kind));

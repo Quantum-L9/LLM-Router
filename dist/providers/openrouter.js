@@ -1,5 +1,5 @@
 import { calculateOpenRouterCost } from "../pricing.js";
-import { classifyProviderError, ProviderRequestError, throwIfAborted } from "../provider-errors.js";
+import { classifyProviderError, isModelMissing, ProviderRequestError, throwIfAborted, } from "../provider-errors.js";
 import { GeneralModel as GeneralModelValue, Provider, } from "../types.js";
 import { OpenAIChatTransport, } from "./openai-transport.js";
 // `GeneralModel` (src/types.ts) is the one canonical table of OpenRouter model
@@ -200,10 +200,13 @@ export class OpenRouterClient {
             throw classifyProviderError(error, Provider.OPENROUTER);
         }
     }
-    async completeWithVision(config, systemPrompt, userPrompt, imageUrls, signal) {
+    async completeWithVision(config, systemPrompt, userPrompt, imageUrls, signal, fallbacks = []) {
         throwIfAborted(signal, Provider.OPENROUTER);
         for (const url of imageUrls)
             validateImageUrl(url);
+        return this.firstAnswer([config.model, ...fallbacks], signal, (model) => this.seeOnce({ ...config, model }, systemPrompt, userPrompt, imageUrls, signal));
+    }
+    async seeOnce(config, systemPrompt, userPrompt, imageUrls, signal) {
         const started = Date.now();
         const content = [
             { type: "text", text: userPrompt },
@@ -229,17 +232,26 @@ export class OpenRouterClient {
         }
     }
     async completeWithFallback(config, fallbacks, systemPrompt, userPrompt, signal) {
-        const attempts = [...new Set([config.model, ...fallbacks])];
+        return this.firstAnswer([config.model, ...fallbacks], signal, (model) => this.complete({ ...config, model }, systemPrompt, userPrompt, signal));
+    }
+    /** Tries each model in order. A retryable failure or a missing model moves on; all else stops. */
+    async firstAnswer(models, signal, ask) {
+        const attempts = [...new Set(models)];
         const errors = [];
         for (const model of attempts) {
             throwIfAborted(signal, Provider.OPENROUTER);
             try {
-                return await this.complete({ ...config, model }, systemPrompt, userPrompt, signal);
+                return await ask(model);
             }
             catch (error) {
                 const classified = classifyProviderError(error, Provider.OPENROUTER);
                 errors.push(classified);
-                if (!classified.retryable || classified.kind === "cancelled")
+                const missing = isModelMissing(classified);
+                if (missing)
+                    console.error(`[llm-router] OpenRouter does not offer ${model} (HTTP ${classified.status}): replace it in GeneralModel`);
+                if ((!classified.retryable && !missing) || classified.kind === "cancelled")
+                    throw classified;
+                if (attempts.length === 1)
                     throw classified;
             }
         }

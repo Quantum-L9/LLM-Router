@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getFallbackChain, resolveGeneralConfig } from "../src/matrices/general-matrix.js";
 import { ProviderRequestError } from "../src/provider-errors.js";
 import type {
   ChatCompletionRequest,
@@ -17,7 +18,10 @@ import {
   SearchContextSize,
   SearchMode,
   SonarModel,
+  TaskComplexity,
+  TaskType,
 } from "../src/types.js";
+import { getVisionFallbackChain, resolveVisionConfig } from "../src/vision/index.js";
 
 class CapturingTransport implements ChatTransport {
   requests: ChatCompletionRequest[] = [];
@@ -245,5 +249,94 @@ describe("provider transport contracts", () => {
       client.completeWithConsensus({ ...perplexity, variations: 6 }, "system", "user"),
     ).rejects.toMatchObject({ kind: "local", code: "INVALID_VARIATION_COUNT" });
     expect(transport.requests).toHaveLength(0);
+  });
+});
+
+const MISSING = { status: 404, message: "The requested model does not exist" };
+const INVALID_ID = { status: 400, message: "x/y is not a valid model ID" };
+const ANSWER = { id: "ok", choices: [{ message: { content: "answer" } }] };
+
+/** Answers each request with the next outcome and records which model was asked. */
+function scripted(...outcomes: Array<{ status: number; message: string } | typeof ANSWER>) {
+  const asked: string[] = [];
+  const transport: ChatTransport = {
+    create: async (request: ChatCompletionRequest) => {
+      asked.push(request.model);
+      const outcome = outcomes.shift();
+      if (!outcome) throw new Error("no outcome left");
+      if ("status" in outcome)
+        throw Object.assign(new Error(outcome.message), { status: outcome.status });
+      return outcome;
+    },
+  };
+  return { asked, client: new OpenRouterClient("key", "app", 1000, transport) };
+}
+
+const text = resolveGeneralConfig({
+  type: TaskType.CLASSIFICATION,
+  complexity: TaskComplexity.LOW,
+});
+const picture = resolveVisionConfig(TaskType.VISUAL_QA, TaskComplexity.LOW);
+const image = ["https://example.com/a.png"];
+const askText = (client: OpenRouterClient) =>
+  client.completeWithFallback(text, getFallbackChain(text.model), "s", "u");
+const askPicture = (client: OpenRouterClient) =>
+  client.completeWithVision(
+    picture,
+    "s",
+    "u",
+    image,
+    undefined,
+    getVisionFallbackChain(picture.model),
+  );
+
+describe("a model the provider no longer offers", () => {
+  const logged = vi.fn();
+  beforeEach(() => {
+    logged.mockReset();
+    vi.spyOn(console, "error").mockImplementation(logged);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is passed over, each one, until a model answers", async () => {
+    const { asked, client } = scripted(MISSING, INVALID_ID, ANSWER);
+    const result = await askText(client);
+    expect(asked).toEqual([
+      GeneralModel.GPT4O_MINI,
+      GeneralModel.GEMINI_FLASH,
+      GeneralModel.CLAUDE_HAIKU,
+    ]);
+    expect(result.model).toBe(GeneralModel.CLAUDE_HAIKU);
+    expect(logged.mock.calls.map(([line]) => line)).toEqual([
+      expect.stringContaining(GeneralModel.GPT4O_MINI),
+      expect.stringContaining(GeneralModel.GEMINI_FLASH),
+    ]);
+  });
+
+  it("is passed over for one picture at low complexity too", async () => {
+    const { asked, client } = scripted(MISSING, ANSWER);
+    const result = await askPicture(client);
+    expect(asked).toEqual([GeneralModel.GEMINI_FLASH_VISION, GeneralModel.GPT4O_VISION]);
+    expect(result.model).toBe(GeneralModel.GPT4O_VISION);
+    expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it("fails as not retryable when no model in the chain exists", async () => {
+    const { client } = scripted(MISSING, MISSING, MISSING);
+    await expect(askText(client)).rejects.toMatchObject({
+      code: "ALL_FALLBACKS_FAILED",
+      kind: "client",
+      retryable: false,
+    });
+  });
+});
+
+describe("every other client error", () => {
+  it.each([400, 401, 402, 403, 413, 422])("%i stops at the first model", async (status) => {
+    for (const ask of [askText, askPicture]) {
+      const { asked, client } = scripted({ status, message: "refused" }, ANSWER);
+      await expect(ask(client)).rejects.toMatchObject({ status, retryable: false });
+      expect(asked).toHaveLength(1);
+    }
   });
 });

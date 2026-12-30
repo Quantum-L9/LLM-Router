@@ -12,6 +12,8 @@ export declare class ProviderRequestError extends Error {
     toJSON(): Record<string, unknown>;
 }
 export declare function classifyProviderError(error: unknown, provider: Provider): ProviderRequestError;
+/** Whether the provider said the requested model does not exist. No other 4xx counts. */
+export declare function isModelMissing(error: ProviderRequestError): boolean;
 export declare function isCircuitFailure(error: unknown, provider: Provider): boolean;
 export declare function throwIfAborted(signal: AbortSignal | undefined, provider: Provider): void;
 //# sourceMappingURL=provider-errors.d.ts.map

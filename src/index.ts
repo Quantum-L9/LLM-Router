@@ -41,6 +41,7 @@ import {
 import {
   type FullSiteQAConfig,
   generateFullSiteQAPlan,
+  getVisionFallbackChain,
   resolveVisionConfig,
   VIEWPORTS,
   type VisualQATask,
@@ -344,6 +345,7 @@ export class L9LLMRouter {
         userPrompt,
         images,
         options?.signal,
+        getVisionFallbackChain(config.model),
       );
     }
     const config = resolveGeneralConfig(task);
