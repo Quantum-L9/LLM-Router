@@ -9,7 +9,7 @@ export declare class UnsafeImageUrlError extends Error {
 export declare function validateImageUrl(url: string): void;
 export interface OpenRouterClientLike {
     complete(config: GeneralModelConfig, systemPrompt: string, userPrompt: string, signal?: AbortSignal): Promise<LLMResponse>;
-    completeWithVision(config: VisionConfig, systemPrompt: string, userPrompt: string, imageUrls: string[], signal?: AbortSignal): Promise<LLMResponse>;
+    completeWithVision(config: VisionConfig, systemPrompt: string, userPrompt: string, imageUrls: string[], signal?: AbortSignal, fallbacks?: GeneralModel[]): Promise<LLMResponse>;
     completeWithFallback(config: GeneralModelConfig, fallbacks: GeneralModel[], systemPrompt: string, userPrompt: string, signal?: AbortSignal): Promise<LLMResponse>;
 }
 export declare const DEFAULT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
@@ -33,8 +33,11 @@ export declare class OpenRouterClient implements OpenRouterClientLike {
     private readonly transport;
     constructor(apiKey: string, appName?: string, timeoutMs?: number, transport?: ChatTransport, baseUrl?: string);
     complete(config: GeneralModelConfig, systemPrompt: string, userPrompt: string, signal?: AbortSignal): Promise<LLMResponse>;
-    completeWithVision(config: VisionConfig, systemPrompt: string, userPrompt: string, imageUrls: string[], signal?: AbortSignal): Promise<LLMResponse>;
+    completeWithVision(config: VisionConfig, systemPrompt: string, userPrompt: string, imageUrls: string[], signal?: AbortSignal, fallbacks?: GeneralModel[]): Promise<LLMResponse>;
+    private seeOnce;
     completeWithFallback(config: GeneralModelConfig, fallbacks: GeneralModel[], systemPrompt: string, userPrompt: string, signal?: AbortSignal): Promise<LLMResponse>;
+    /** Tries each model in order. A retryable failure or a missing model moves on; all else stops. */
+    private firstAnswer;
 }
 /** @deprecated Direct provider access bypasses router budget and circuit controls. */
 export declare class OpenRouterError extends ProviderRequestError {

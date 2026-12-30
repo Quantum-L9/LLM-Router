@@ -41,6 +41,10 @@ export const VISUAL_QA_PROMPTS = Object.freeze({
     competitor_comparison: "Compare our screenshot with the competitor for professionalism, CTA clarity, trust, readability, responsiveness, and first impression. Return JSON.",
     conversion_audit: "Audit the screenshot for value proposition, above-fold CTA, trust, form friction, social proof, urgency, navigation, and distraction. Return JSON.",
 });
+/** Ordered fallbacks per vision model. No chain contains its own primary. */
+export function getVisionFallbackChain(model) {
+    return [GeneralModel.GPT4O_VISION, GeneralModel.CLAUDE_SONNET_VISION].filter((candidate) => candidate !== model);
+}
 export function resolveVisionConfig(taskType, complexity, imageCount = 1) {
     if (complexityRank(complexity) <= complexityRank(TaskComplexity.LOW) && imageCount === 1) {
         return {

@@ -75,6 +75,13 @@ export const VISUAL_QA_PROMPTS = Object.freeze({
     "Audit the screenshot for value proposition, above-fold CTA, trust, form friction, social proof, urgency, navigation, and distraction. Return JSON.",
 });
 
+/** Ordered fallbacks per vision model. No chain contains its own primary. */
+export function getVisionFallbackChain(model: GeneralModel): GeneralModel[] {
+  return [GeneralModel.GPT4O_VISION, GeneralModel.CLAUDE_SONNET_VISION].filter(
+    (candidate) => candidate !== model,
+  );
+}
+
 export function resolveVisionConfig(
   taskType: TaskType.VISUAL_QA | TaskType.SCREENSHOT_ANALYSIS | TaskType.LAYOUT_VALIDATION,
   complexity: TaskComplexity,

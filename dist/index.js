@@ -10,7 +10,7 @@ import { OpenRouterClient, validateImageUrl, } from "./providers/openrouter.js";
 import { PerplexityClient } from "./providers/perplexity.js";
 import { parseExecutableTaskDescriptor, parseRouterConfig, parseTaskDescriptor, } from "./schemas.js";
 import { GeneralModel, Provider, SonarModel, } from "./types.js";
-import { generateFullSiteQAPlan, resolveVisionConfig, VIEWPORTS, } from "./vision/index.js";
+import { generateFullSiteQAPlan, getVisionFallbackChain, resolveVisionConfig, VIEWPORTS, } from "./vision/index.js";
 export function resolveRoute(task) {
     // One capability decision for the whole call: routing and dispatch both
     // consume this resolution, so a request can never be interpreted one way
@@ -217,7 +217,7 @@ export class L9LLMRouter {
                 throw new Error("Vision route dispatched without images");
             const config = resolveVisionConfig(task.type, task.complexity, images.length);
             config.model = decision.model;
-            return this.openrouter.completeWithVision(config, effectiveSystemPrompt, userPrompt, images, options?.signal);
+            return this.openrouter.completeWithVision(config, effectiveSystemPrompt, userPrompt, images, options?.signal, getVisionFallbackChain(config.model));
         }
         const config = resolveGeneralConfig(task);
         config.model = decision.model;
