@@ -12,4 +12,7 @@ coverage/
 # and PR handoffs, written under L9_AUTONOMY_STATE_DIR (default .l9/). It is
 # machine- and session-local — it carries session IDs and absolute paths, and
 # is not source. Matches the convention in the rest of the constellation.
-.l9/
+# The one tracked exception is the repository execution contract
+# (l9.repo-execution/v2), which Core reads at admission.
+.l9/*
+!.l9/repo-workflow.json

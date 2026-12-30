@@ -28,4 +28,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run verify:types
-      - run: npm test
+      # Bounded selection (make-v2 test-fast); the whole suite runs nightly.
+      - run: npm run test:fast

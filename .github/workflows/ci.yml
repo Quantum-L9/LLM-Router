@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
   packages: read
@@ -27,7 +28,13 @@ jobs:
       - run: npm run verify:types
       - run: npm run lint
       - run: npm run lint:boundary
-      - run: npm test
+      # make-v2 (Repo.mk): pull requests and pushes run the bounded selection;
+      # the whole suite runs on manual dispatch here and in Core's nightly
+      # full suite, so Core's PR expense judge sees no unbounded vitest run.
+      - run: npm run test:fast
+      - name: Whole suite
+        if: github.event_name == 'workflow_dispatch'
+        run: npm test
       - run: npm audit --audit-level=high --omit=dev
       - run: npm run verify:package
       - name: Pack artifact

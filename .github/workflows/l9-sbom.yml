@@ -1,10 +1,36 @@
-# Quantum-L9 org starter — SBOM generation (SPDX-JSON via Syft). Calls l9-ci-core kernel; do not add logic here.
+# The SBOM of each release tag (SPDX-JSON, Syft).
+#
+# The steps of l9-ci-core's sbom.yml, which Core retired on 2026-10-22
+# (06a7058). Core's own SBOMs cover container images and Python projects, not
+# this npm package, so they live here.
 name: "L9 SBOM Generator"
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  l9_sbom:
-    uses: Quantum-L9/l9-ci-core/.github/workflows/sbom.yml@v2
+  sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@3ad7283483fc7af8ff2b4ea19663c2d5ca935e26 # v0.24.2
+        with:
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-spdx-json
+          path: sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 90

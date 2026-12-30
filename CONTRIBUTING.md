@@ -45,8 +45,6 @@ All pull requests must pass:
 | Secret scan | gitleaks | `security.yml@v1` |
 | SAST | Bandit + Semgrep (Python) | `security.yml@v1` |
 | Dependency audit | pip-audit / npm audit | `security.yml@v1` |
-| Pre-commit hooks | pre-commit framework | `pre-commit-ci.yml@v1` |
-| Governance trio | Three-tier separation | `trio-governance.yml@v1` |
 
 > **Anti-patterns** ([§7](https://github.com/Quantum-L9/Cursor-Governance/blob/main/CANONICAL_LAW.md#7-anti-patterns)):
 > Never duplicate logic across kernels. Never add business logic to thin callers.
