@@ -19,7 +19,7 @@ export enum SonarModel {
 /**
  * The canonical table of OpenRouter model ids: each value is the id sent on the wire.
  * The `*_VISION` members and the deprecated `GEMINI_PRO`, `O1` and `O3` members are aliases
- * retained for 1.x source compatibility. The nightly runs `verify:models`, which fails when
+ * retained for 1.x source compatibility. The nightly runs scripts/verify-models.mjs, which fails when
  * OpenRouter no longer lists one of these ids.
  */
 export enum GeneralModel {

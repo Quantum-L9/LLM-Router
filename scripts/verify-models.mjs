@@ -1,5 +1,5 @@
 // Fails when OpenRouter's public list no longer offers a model id this router sends.
-// Network check: the nightly runs it (npm run verify:models), pull requests do not.
+// Network check: the nightly runs it, pull requests do not.
 import { pathToFileURL } from "node:url";
 import { GeneralModel } from "../dist/index.js";
 

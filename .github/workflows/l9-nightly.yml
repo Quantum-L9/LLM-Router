@@ -26,6 +26,6 @@ jobs:
       - run: make test
       - name: Every configured model still exists at OpenRouter
         if: ${{ !cancelled() }}
-        run: npm run build && npm run verify:models
+        run: npm run build && node scripts/verify-models.mjs
       - name: Dependency freshness report
         run: npm outdated || true
