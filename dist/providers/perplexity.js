@@ -18,8 +18,7 @@ export function buildRequestBody(config, messages) {
     }
     if (config.searchMode !== "web")
         body.search_mode = config.searchMode;
-    if (config.reasoningEffort &&
-        [SonarModel.SONAR_REASONING, SonarModel.SONAR_REASONING_PRO].includes(config.model))
+    if (config.reasoningEffort && config.model === SonarModel.SONAR_REASONING_PRO)
         body.reasoning_effort = config.reasoningEffort;
     return body;
 }

@@ -79,14 +79,14 @@ const MAP: Record<TaskType, Partial<Record<TaskComplexity, ModelSelection>>> = {
   [TaskType.LAYOUT_VALIDATION]: {},
 };
 
-/** Ordered fallbacks per primary. No chain may contain its own primary. */
+/** Ordered fallbacks per primary. No chain contains its own primary. */
 const FALLBACKS: Partial<Record<GeneralModel, GeneralModel[]>> = {
   [GeneralModel.GPT4O_MINI]: [GeneralModel.GEMINI_FLASH, GeneralModel.CLAUDE_HAIKU],
   [GeneralModel.CLAUDE_HAIKU]: [GeneralModel.GPT4O_MINI, GeneralModel.GEMINI_FLASH],
-  [GeneralModel.GPT4O]: [GeneralModel.CLAUDE_SONNET, GeneralModel.GEMINI_PRO],
-  [GeneralModel.CLAUDE_SONNET]: [GeneralModel.GPT4O, GeneralModel.GEMINI_PRO],
+  [GeneralModel.GPT4O]: [GeneralModel.CLAUDE_SONNET],
+  [GeneralModel.CLAUDE_SONNET]: [GeneralModel.GPT4O],
   [GeneralModel.CLAUDE_OPUS]: [GeneralModel.GEMINI_ARGON, GeneralModel.CLAUDE_SONNET],
-  [GeneralModel.GEMINI_ARGON]: [GeneralModel.CLAUDE_OPUS, GeneralModel.GEMINI_PRO],
+  [GeneralModel.GEMINI_ARGON]: [GeneralModel.CLAUDE_OPUS, GeneralModel.CLAUDE_SONNET],
 };
 
 export function estimateGeneralCost(model: GeneralModel, maxTokens: number): number {

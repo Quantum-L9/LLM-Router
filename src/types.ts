@@ -10,14 +10,17 @@ export enum SonarModel {
   SONAR = "sonar",
   SONAR_DEEP_RESEARCH = "sonar-deep-research",
   SONAR_PRO = "sonar-pro",
-  SONAR_REASONING = "sonar-reasoning",
+  /** @deprecated Perplexity removed `sonar-reasoning` on 2025-12-15; alias of the pro model. */
+  SONAR_REASONING = "sonar-reasoning-pro",
+  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   SONAR_REASONING_PRO = "sonar-reasoning-pro",
 }
 
 /**
  * The canonical table of OpenRouter model ids: each value is the id sent on the wire.
- * The `*_VISION` members and the deprecated `O1` / `O3` members are aliases retained
- * for 1.x source compatibility.
+ * The `*_VISION` members and the deprecated `GEMINI_PRO`, `O1` and `O3` members are aliases
+ * retained for 1.x source compatibility. The nightly runs `verify:models`, which fails when
+ * OpenRouter no longer lists one of these ids.
  */
 export enum GeneralModel {
   CLAUDE_HAIKU = "anthropic/claude-haiku-4.5",
@@ -25,24 +28,22 @@ export enum GeneralModel {
   CLAUDE_SONNET = "anthropic/claude-sonnet-4.6",
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   CLAUDE_SONNET_VISION = "anthropic/claude-sonnet-4.6",
-  /**
-   * The CRITICAL reasoning tier. Successor to the OpenAI o-series: `openai/o1` is
-   * delisted and `openai/o3` expires on OpenRouter 2026-12-11. No live OpenAI
-   * frontier reasoning model accepts `temperature`, which the router always sends.
-   */
+  /** The critical reasoning tier. */
   GEMINI_ARGON = "google/gemini-4-argon",
-  GEMINI_FLASH = "google/gemini-2.5-flash",
+  GEMINI_FLASH = "google/gemini-3.5-flash-lite",
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
-  GEMINI_FLASH_VISION = "google/gemini-2.5-flash",
-  GEMINI_PRO = "google/gemini-2.5-pro",
+  GEMINI_FLASH_VISION = "google/gemini-3.5-flash-lite",
+  /** @deprecated OpenRouter retired `google/gemini-2.5-pro`; alias of `GEMINI_ARGON`. */
+  // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
+  GEMINI_PRO = "google/gemini-4-argon",
   GPT4O = "openai/gpt-4o",
   GPT4O_MINI = "openai/gpt-4o-mini",
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   GPT4O_VISION = "openai/gpt-4o",
-  /** @deprecated Retired o-series id (`openai/o1` is delisted); alias of `GEMINI_ARGON`. */
+  /** @deprecated OpenRouter retired `openai/o1`; alias of `GEMINI_ARGON`. */
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   O1 = "google/gemini-4-argon",
-  /** @deprecated Retired o-series id (`openai/o3` expires 2026-12-11); alias of `GEMINI_ARGON`. */
+  /** @deprecated OpenRouter retired `openai/o3`; alias of `GEMINI_ARGON`. */
   // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
   O3 = "google/gemini-4-argon",
 }

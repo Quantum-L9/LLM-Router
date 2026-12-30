@@ -4,8 +4,7 @@ import { getFallbackChain, resolveGeneralConfig } from "../src/matrices/general-
 import { MODEL_RATES_PER_1M } from "../src/pricing.js";
 import { GeneralModel, Provider, TaskComplexity, TaskType } from "../src/types.js";
 
-// Ids OpenRouter no longer lists (`openai/o1`) or has scheduled to expire
-// (`openai/o3`, `openai/o3-pro`: expiration_date 2026-12-11).
+// Ids OpenRouter no longer lists (checked 2026-12-30).
 const RETIRED_O_SERIES = ["openai/o1", "openai/o3", "openai/o3-pro"];
 
 const canonical = [...new Set<string>(Object.values(GeneralModel))] as GeneralModel[];
@@ -25,13 +24,13 @@ describe("CRITICAL reasoning tier", () => {
       const config = resolveGeneralConfig({ type, complexity: TaskComplexity.CRITICAL });
       expect(config.model).toBe(GeneralModel.GEMINI_ARGON);
       expect(config.maxTokens).toBe(4096);
-      // 4096 * 2.5 / 1000 * ($10 / 1000) per 1K output tokens.
-      expect(config.estimatedCostPerCall).toBeCloseTo(0.1024, 5);
+      // 4096 * 2.5 / 1000 * ($20 / 1000) per 1K output tokens.
+      expect(config.estimatedCostPerCall).toBeCloseTo(0.2048, 5);
     });
   }
 
   it("prices the successor from the live OpenRouter listing", () => {
-    expect(MODEL_RATES_PER_1M[GeneralModel.GEMINI_ARGON]).toEqual({ input: 2, output: 10 });
+    expect(MODEL_RATES_PER_1M[GeneralModel.GEMINI_ARGON]).toEqual({ input: 4, output: 20 });
   });
 
   it("keeps the deprecated O1 / O3 members as aliases of the successor", () => {

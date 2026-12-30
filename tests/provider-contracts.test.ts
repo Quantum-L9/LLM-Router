@@ -158,7 +158,7 @@ describe("provider transport contracts", () => {
     expect(result.content).toBe("fallback");
     expect(transport.requests.map((request) => request.model)).toEqual([
       "openai/gpt-4o-mini",
-      "google/gemini-2.5-flash",
+      GeneralModel.GEMINI_FLASH,
     ]);
   });
 
