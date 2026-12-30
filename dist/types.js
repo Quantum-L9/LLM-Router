@@ -11,12 +11,16 @@ export var SonarModel;
     SonarModel["SONAR"] = "sonar";
     SonarModel["SONAR_DEEP_RESEARCH"] = "sonar-deep-research";
     SonarModel["SONAR_PRO"] = "sonar-pro";
-    SonarModel["SONAR_REASONING"] = "sonar-reasoning";
+    /** @deprecated Perplexity removed `sonar-reasoning` on 2025-12-15; alias of the pro model. */
+    SonarModel["SONAR_REASONING"] = "sonar-reasoning-pro";
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     SonarModel["SONAR_REASONING_PRO"] = "sonar-reasoning-pro";
 })(SonarModel || (SonarModel = {}));
 /**
  * The canonical table of OpenRouter model ids: each value is the id sent on the wire.
- * The `*_VISION` members are aliases retained for 1.x source compatibility.
+ * The `*_VISION` members and the deprecated `GEMINI_PRO`, `O1` and `O3` members are aliases
+ * retained for 1.x source compatibility. The nightly runs scripts/verify-models.mjs, which fails when
+ * OpenRouter no longer lists one of these ids.
  */
 export var GeneralModel;
 (function (GeneralModel) {
@@ -25,16 +29,24 @@ export var GeneralModel;
     GeneralModel["CLAUDE_SONNET"] = "anthropic/claude-sonnet-4.6";
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     GeneralModel["CLAUDE_SONNET_VISION"] = "anthropic/claude-sonnet-4.6";
-    GeneralModel["GEMINI_FLASH"] = "google/gemini-2.5-flash";
+    /** The critical reasoning tier. */
+    GeneralModel["GEMINI_ARGON"] = "google/gemini-4-argon";
+    GeneralModel["GEMINI_FLASH"] = "google/gemini-3.5-flash-lite";
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
-    GeneralModel["GEMINI_FLASH_VISION"] = "google/gemini-2.5-flash";
-    GeneralModel["GEMINI_PRO"] = "google/gemini-2.5-pro";
+    GeneralModel["GEMINI_FLASH_VISION"] = "google/gemini-3.5-flash-lite";
+    /** @deprecated OpenRouter retired `google/gemini-2.5-pro`; alias of `GEMINI_ARGON`. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
+    GeneralModel["GEMINI_PRO"] = "google/gemini-4-argon";
     GeneralModel["GPT4O"] = "openai/gpt-4o";
     GeneralModel["GPT4O_MINI"] = "openai/gpt-4o-mini";
     // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
     GeneralModel["GPT4O_VISION"] = "openai/gpt-4o";
-    GeneralModel["O1"] = "openai/o1";
-    GeneralModel["O3"] = "openai/o3";
+    /** @deprecated OpenRouter retired `openai/o1`; alias of `GEMINI_ARGON`. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
+    GeneralModel["O1"] = "google/gemini-4-argon";
+    /** @deprecated OpenRouter retired `openai/o3`; alias of `GEMINI_ARGON`. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-enum-values
+    GeneralModel["O3"] = "google/gemini-4-argon";
 })(GeneralModel || (GeneralModel = {}));
 /**
  * Why a routing decision required (or did not require) a search provider.
